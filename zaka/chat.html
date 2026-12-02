@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>zaka chat</title>
+  <style>
+    :root {
+      --bg: #313338; --side: #2b2d31; --dark: #1e1f22; --hover: #35373c; --active: #404249;
+      --accent: #5865f2; --accent-h: #4752c4; --text: #dbdee1; --muted: #949ba4; --dim: #80848e;
+      --green: #23a55a; --danger: #f23f42; --line: rgba(255,255,255,.06);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--dark); color: var(--text); font-family: "gg sans", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; font-size: 15px; -webkit-font-smoothing: antialiased; }
+    .hidden { display: none !important; }
+    button { font-family: inherit; cursor: pointer; }
+    .btn { border: 0; border-radius: 4px; background: var(--accent); color: #fff; font-weight: 500; font-size: .9rem; padding: 10px 16px; transition: background .15s; cursor: pointer; display: inline-block; text-align: center; }
+    .btn:hover { background: var(--accent-h); }
+    .btn.ghost { background: transparent; color: var(--text); }
+    .btn.ghost:hover { background: var(--hover); }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .fld { width: 100%; border: 0; border-radius: 4px; background: var(--dark); color: var(--text); padding: 11px 12px; font-size: .95rem; outline: none; }
+    .fld:focus { box-shadow: 0 0 0 1px var(--accent); }
+
+    .auth-wrap { height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .auth-card { width: 100%; max-width: 420px; background: var(--bg); border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.5); padding: 30px 28px; }
+    .auth-card h1 { margin: 0 0 4px; font-size: 1.4rem; text-align: center; }
+    .auth-card p { margin: 0 0 20px; color: var(--muted); font-size: .9rem; text-align: center; }
+    .auth-card label { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; letter-spacing: .3px; }
+    .auth-err { color: #ff767a; font-size: .82rem; min-height: 1em; margin-top: 10px; }
+    .auth-row { display: flex; gap: 10px; margin-top: 20px; }
+    .auth-row .btn { flex: 1; }
+
+    .app { height: 100%; display: flex; }
+    .sidebar { width: 240px; flex-shrink: 0; background: var(--side); display: flex; flex-direction: column; min-height: 0; }
+    .brand { height: 48px; flex-shrink: 0; display: flex; align-items: center; padding: 0 16px; font-weight: 700; border-bottom: 1px solid var(--dark); box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+    .nav { flex: 1; overflow-y: auto; padding: 8px; }
+    .seclabel { display: flex; align-items: center; justify-content: space-between; padding: 16px 8px 4px; font-size: .68rem; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+    .seclabel .add { color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; border: 0; background: none; padding: 0 4px; }
+    .seclabel .add:hover { color: var(--text); }
+    .item { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; color: var(--muted); padding: 7px 8px; border-radius: 4px; margin-bottom: 1px; text-align: left; font-size: .95rem; }
+    .item:hover { background: var(--hover); color: var(--text); }
+    .item.active { background: var(--active); color: #fff; }
+    .item .hash { color: var(--dim); font-size: 1.1rem; width: 16px; text-align: center; }
+    .item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item .dotu { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex-shrink: 0; }
+    .userbar { flex-shrink: 0; background: var(--dark); display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+    .userbar #me-ava, .userbar .who { cursor: pointer; }
+    .userbar #me-ava:hover { opacity: .85; }
+    .userbar .who { flex: 1; min-width: 0; border-radius: 4px; padding: 2px 4px; }
+    .userbar .who:hover { background: var(--hover); }
+    .userbar .who .un { font-size: .85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .userbar .logout { padding: 6px 10px; font-size: .78rem; }
+
+    .avatar { border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; text-transform: uppercase; user-select: none; }
+
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
+    .topbar { height: 48px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--dark); box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+    .topbar .burger { display: none; border: 0; background: none; color: var(--muted); font-size: 1.3rem; padding: 0 6px 0 0; }
+    .topbar .tsym { color: var(--dim); font-size: 1.3rem; }
+    .topbar h1 { font-size: 1rem; margin: 0; font-weight: 600; }
+    .topbar .pres { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
+    .topbar .pres.on { background: var(--green); }
+    .topbar .hint { margin-left: auto; font-size: .76rem; color: var(--dim); }
+
+    .messages { flex: 1; overflow-y: auto; padding: 16px 0; }
+    .group { display: flex; gap: 16px; padding: 2px 16px 2px; margin-top: 14px; position: relative; }
+    .group:hover, .cont:hover { background: rgba(2,2,2,.06); }
+    .group .gbody { flex: 1; min-width: 0; }
+    .ghead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .gname { font-weight: 500; color: #f2f3f5; cursor: pointer; }
+    .gname:hover { text-decoration: underline; }
+    .gtime { font-size: .7rem; color: var(--dim); }
+    .ltext { color: var(--text); line-height: 1.4; word-wrap: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .group .avatar { cursor: pointer; }
+    .cont { padding: 1px 16px 1px 72px; position: relative; }
+    .cont .ctime { position: absolute; left: 16px; width: 48px; text-align: right; font-size: .62rem; color: var(--dim); opacity: 0; top: 4px; }
+    .cont:hover .ctime { opacity: 1; }
+    .group.ping, .cont.ping { background: rgba(250,166,26,.08); box-shadow: inset 2px 0 0 #faa61a; }
+    .sys { padding: 4px 16px; color: var(--muted); font-size: .84rem; white-space: pre-wrap; }
+    .reply-q { display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); margin: 0 0 3px 2px; position: relative; max-width: 480px; }
+    .reply-q::before { content: ""; position: absolute; left: -44px; bottom: 50%; width: 36px; height: 9px; border-left: 2px solid #4b4d52; border-top: 2px solid #4b4d52; border-top-left-radius: 7px; }
+    .reply-q .avatar { width: 16px !important; height: 16px !important; font-size: 9px !important; }
+    .reply-q .rqname { color: #c9ccd1; font-weight: 500; flex-shrink: 0; }
+    .reply-q .rqtext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; }
+    .reply-btn { position: absolute; top: -8px; right: 10px; border: 0; background: var(--side); color: var(--muted); border-radius: 5px; padding: 2px 7px; opacity: 0; font-size: .8rem; }
+    .group:hover .reply-btn, .cont:hover .reply-btn { opacity: 1; }
+    .reply-btn:hover { color: var(--text); }
+
+    .badge { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; border-radius: 4px; padding: 1px 5px; align-self: center; }
+    .badge.owner { background: rgba(250,166,26,.16); color: #faa61a; }
+    .badge.admin { background: rgba(88,101,242,.22); color: #949cf7; }
+    .badge.coowner { background: rgba(255,215,0,.16); color: #ffd84d; }
+    .badge.rank { background: rgba(195,166,255,.16); color: #c3a6ff; }
+
+    .typing { height: 24px; padding: 0 16px; font-size: .78rem; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+    .typing.empty { visibility: hidden; }
+    .typing b { color: var(--text); font-weight: 600; }
+    .tdots { display: inline-flex; gap: 3px; }
+    .tdots i { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); animation: tbounce 1.3s infinite ease-in-out; }
+    .tdots i:nth-child(2) { animation-delay: .18s; }
+    .tdots i:nth-child(3) { animation-delay: .36s; }
+    @keyframes tbounce { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+    .reply-bar { display: flex; align-items: center; gap: 8px; padding: 6px 16px; font-size: .78rem; color: var(--muted); background: var(--side); }
+    .reply-bar .rx { margin-left: auto; cursor: pointer; font-size: 1.1rem; line-height: 1; }
+    .composer { padding: 0 16px 20px; }
+    .inputwrap { display: flex; align-items: center; gap: 10px; background: #383a40; border-radius: 8px; padding: 2px 14px; }
+    .inputwrap .fld { background: transparent; padding: 12px 0; }
+    .inputwrap .fld:focus { box-shadow: none; }
+    .inputwrap .send { background: none; border: 0; color: var(--accent); font-weight: 600; font-size: .9rem; padding: 6px 4px; }
+    .inputwrap .send:hover { color: var(--accent-h); }
+
+    .pop { position: fixed; z-index: 60; width: 280px; background: #232428; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.6); overflow: hidden; }
+    .pop .banner { height: 56px; }
+    .pop .pava { width: 76px; height: 76px; font-size: 1.9rem; border: 6px solid #232428; margin: -42px 0 0 16px; }
+    .pop .pbody { padding: 4px 16px 16px; }
+    .pop .pname { font-size: 1.2rem; font-weight: 700; margin-top: 6px; }
+    .pop .prow { color: var(--muted); font-size: .8rem; margin-top: 8px; display: flex; gap: 6px; align-items: center; }
+    .pop .pbtn { margin-top: 14px; width: 100%; }
+    .pop .pbio { color: var(--text); font-size: .85rem; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere; }
+    .scrim { position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.4); }
+    .modal { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 360px; max-width: calc(100vw - 32px); background: #313338; border-radius: 10px; box-shadow: 0 8px 36px rgba(0,0,0,.6); padding: 22px; }
+    .modal .mh { font-size: 1.15rem; font-weight: 700; margin-bottom: 16px; }
+    .modal .mcard { border-radius: 8px; overflow: hidden; background: #2b2d31; margin-bottom: 6px; }
+    .modal .mcard .mbanner { height: 80px; }
+    .modal .mcard .mava { margin: -38px 0 10px 16px; border: 5px solid #2b2d31; }
+    .modal .mcolor { width: 46px; height: 38px; padding: 2px; border: 0; background: var(--dark); border-radius: 4px; cursor: pointer; }
+    .modal .mrow { display: flex; gap: 10px; align-items: center; }
+    .modal .mrow .btn { padding: 8px 14px; font-size: .85rem; }
+    .modal .mlabel { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; letter-spacing: .3px; }
+    .modal .mta { width: 100%; resize: vertical; min-height: 66px; font-family: inherit; font-size: .9rem; }
+    .modal .mact { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+
+    .messages::-webkit-scrollbar, .nav::-webkit-scrollbar { width: 8px; }
+    .messages::-webkit-scrollbar-thumb, .nav::-webkit-scrollbar-thumb { background: #1a1b1e; border-radius: 4px; }
+
+    @media (max-width: 680px) {
+      .sidebar { position: absolute; z-index: 40; height: 100%; transform: translateX(-100%); transition: transform .2s; box-shadow: 4px 0 20px rgba(0,0,0,.5); }
+      .sidebar.open { transform: translateX(0); }
+      .topbar .burger { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-wrap" id="auth">
+    <div class="auth-card">
+      <h1>zaka chat</h1>
+      <p>Log in or create an account to join.</p>
+      <label>Username</label>
+      <input class="fld" id="auth-user" maxlength="24" placeholder="username" autocomplete="username">
+      <label>Password</label>
+      <input class="fld" id="auth-pass" type="password" maxlength="128" placeholder="password" autocomplete="current-password">
+      <div class="auth-err" id="auth-err"></div>
+      <div class="auth-row">
+        <button class="btn" id="btn-login">Log in</button>
+        <button class="btn ghost" id="btn-signup">Create account</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app hidden" id="shell">
+    <div class="sidebar" id="sidebar">
+      <div class="brand">zaka chat</div>
+      <div class="nav">
+        <div class="seclabel">Text Channels</div>
+        <div id="channels"></div>
+        <div class="seclabel">Direct Messages<button class="add" id="new-dm" title="New DM">+</button></div>
+        <div id="dms"></div>
+      </div>
+      <div class="userbar">
+        <span id="me-ava"></span>
+        <span class="who"><div class="un" id="who"></div></span>
+        <button class="btn ghost logout" id="logout">Log out</button>
+      </div>
+    </div>
+    <div class="main">
+      <div class="topbar">
+        <button class="burger" id="burger">&#9776;</button>
+        <span class="tsym" id="tsym">#</span>
+        <span class="pres hidden" id="pres"></span>
+        <h1 id="title">general</h1>
+        <span class="hint" id="hint"></span>
+      </div>
+      <div class="messages" id="box"></div>
+      <div class="typing" id="typing"></div>
+      <div class="reply-bar hidden" id="reply-bar"></div>
+      <div class="composer">
+        <div class="inputwrap">
+          <input class="fld" id="msg" maxlength="500" placeholder="Message" autocomplete="off">
+          <button class="send" id="send">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var authCard = $("auth"), authUser = $("auth-user"), authPass = $("auth-pass"), authErr = $("auth-err");
+    var btnLogin = $("btn-login"), btnSignup = $("btn-signup");
+    var shell = $("shell"), sidebar = $("sidebar"), channelsEl = $("channels"), dmsEl = $("dms");
+    var box = $("box"), input = $("msg"), sendBtn = $("send"), logoutBtn = $("logout");
+    var titleEl = $("title"), tsymEl = $("tsym"), presEl = $("pres"), hintEl = $("hint"), whoEl = $("who"), meAvaEl = $("me-ava");
+
+    var token = "", myName = "", myRole = "member";
+    var view = { kind: "channel", id: "general" };
+    var channels = [], dmList = [], unread = {};
+    var replyingTo = null, typers = {}, typingTO = null, groupCtx = { name: null, ts: 0 };
+    var pfpCache = {}, bioCache = {}, profKnown = {}, myBio = "", myPfp = "", myBanner = "";
+    try { token = localStorage.getItem("zaka_chat_token") || ""; myName = localStorage.getItem("zaka_chat_user") || ""; } catch (e) {}
+
+    function save() { try { localStorage.setItem("zaka_chat_token", token); localStorage.setItem("zaka_chat_user", myName); } catch (e) {} }
+    function clearAuth() { token = ""; myName = ""; try { localStorage.removeItem("zaka_chat_token"); localStorage.removeItem("zaka_chat_user"); } catch (e) {} }
+    function showAuth() { shell.classList.add("hidden"); authCard.classList.remove("hidden"); authUser.focus(); }
+    function showChat() { authCard.classList.add("hidden"); shell.classList.remove("hidden"); input.focus(); }
+
+    function hue(s) { var h = 0; s = String(s || ""); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 360; }
+    function paintAvatar(a, name, size) {
+      a.className = "avatar"; a.style.width = a.style.height = size + "px";
+      a.dataset.user = String(name).toLowerCase(); a.dataset.size = size;
+      var pfp = pfpCache[String(name).toLowerCase()];
+      if (pfp) { a.textContent = ""; a.style.backgroundColor = "#000"; a.style.backgroundImage = 'url("' + pfp + '")'; a.style.backgroundSize = "cover"; a.style.backgroundPosition = "center"; }
+      else { a.style.backgroundImage = ""; a.style.background = "hsl(" + hue(name) + ",52%,46%)"; a.style.fontSize = Math.round(size * 0.42) + "px"; a.textContent = (String(name).trim()[0] || "?"); }
+    }
+    function makeAvatar(name, size) { var a = document.createElement("span"); paintAvatar(a, name, size); maybeFetch(name); return a; }
+    function maybeFetch(name) {
+      var lc = String(name).toLowerCase();
+      if (profKnown[lc] || !ws || ws.readyState !== WebSocket.OPEN) return;
+      profKnown[lc] = 1; ws.send(JSON.stringify({ type: "profile", user: name }));
+    }
+    function refreshAvatars(name) {
+      var lc = String(name).toLowerCase(), all = document.getElementsByClassName("avatar");
+      for (var i = 0; i < all.length; i++) if (all[i].dataset.user === lc) paintAvatar(all[i], name, +all[i].dataset.size || 32);
+    }
+    function fmtTime(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
+    function fmtFull(ts) { try { return new Date(ts).toLocaleString(); } catch (e) { return ""; } }
+
+    async function doAuth(path) {
+      var u = authUser.value.trim(), p = authPass.value;
+      if (!u || !p) { authErr.textContent = "Enter a username and password."; return; }
+      btnLogin.disabled = btnSignup.disabled = true; authErr.textContent = "";
+      try {
+        var res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u, password: p }) });
+        var data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || ("HTTP " + res.status));
+        token = data.token; myName = data.username; save(); authPass.value = "";
+        showChat(); connect();
+      } catch (err) { authErr.textContent = err.message; }
+      finally { btnLogin.disabled = btnSignup.disabled = false; }
+    }
+    btnLogin.onclick = function () { doAuth("/chat/login"); };
+    btnSignup.onclick = function () { doAuth("/chat/signup"); };
+    authPass.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doAuth("/chat/login"); } });
+
+    logoutBtn.onclick = function () {
+      var t = token; clearAuth();
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} ws = null; }
+      box.innerHTML = ""; channelsEl.innerHTML = ""; dmsEl.innerHTML = "";
+      fetch("/chat/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: t }) }).catch(function () {});
+      showAuth();
+    };
+
+    $("burger").onclick = function () { sidebar.classList.toggle("open"); };
+    meAvaEl.title = whoEl.title = "Edit profile";
+    meAvaEl.onclick = function () { openEditProfile(); };
+    (function () { var w = document.querySelector(".userbar .who"); if (w) { w.title = "Edit profile"; w.onclick = function () { openEditProfile(); }; } })();
+
+    function isStaff(r) { return r === "owner" || r === "admin" || r === "coowner"; }
+    function badgeFor(role) {
+      if (!role || role === "member") return null;
+      var known = isStaff(role);
+      var b = document.createElement("span");
+      b.className = "badge " + (known ? role : "rank");
+      b.textContent = role === "coowner" ? "co owner" : role;
+      return b;
+    }
+
+    function renderChannels() {
+      channelsEl.innerHTML = "";
+      channels.forEach(function (ch) {
+        var b = document.createElement("button");
+        b.className = "item" + (view.kind === "channel" && view.id === ch ? " active" : "");
+        var h = document.createElement("span"); h.className = "hash"; h.textContent = "#"; b.appendChild(h);
+        var n = document.createElement("span"); n.className = "nm"; n.textContent = ch; b.appendChild(n);
+        b.onclick = function () { openChannel(ch); };
+        channelsEl.appendChild(b);
+      });
+    }
+    function renderDMs() {
+      dmsEl.innerHTML = "";
+      dmList.forEach(function (d) {
+        var b = document.createElement("button");
+        b.className = "item" + (view.kind === "dm" && view.user.toLowerCase() === d.user.toLowerCase() ? " active" : "");
+        b.appendChild(makeAvatar(d.user, 22));
+        var n = document.createElement("span"); n.className = "nm"; n.textContent = d.user; b.appendChild(n);
+        if (unread[d.user.toLowerCase()]) { var u = document.createElement("span"); u.className = "dotu"; b.appendChild(u); }
+        b.onclick = function () { openDM(d.user); };
+        dmsEl.appendChild(b);
+      });
+    }
+    function upsertDM(user, last, ts) {
+      var lc = user.toLowerCase(), i = -1;
+      for (var k = 0; k < dmList.length; k++) if (dmList[k].user.toLowerCase() === lc) { i = k; break; }
+      if (i >= 0) { dmList[i].last = last; dmList[i].ts = ts; }
+      else dmList.push({ user: user, last: last, ts: ts });
+      dmList.sort(function (a, b) { return b.ts - a.ts; });
+      renderDMs();
+    }
+
+    function setComposerEnabled() {
+      var ro = view.kind === "channel" && (view.id === "rules" || view.id === "announcements") && !isStaff(myRole);
+      input.disabled = sendBtn.disabled = ro;
+      if (ro) input.placeholder = "#" + view.id + " is read-only";
+      else input.placeholder = view.kind === "dm" ? ("Message @" + view.user) : ("Message #" + view.id + "  (try /help)");
+    }
+    function setHeader() {
+      if (view.kind === "dm") {
+        tsymEl.textContent = "@"; titleEl.textContent = view.user; presEl.classList.remove("hidden");
+      } else {
+        tsymEl.textContent = "#"; titleEl.textContent = view.id; presEl.classList.add("hidden");
+      }
+    }
+    function openChannel(ch) {
+      view = { kind: "channel", id: ch };
+      sidebar.classList.remove("open");
+      renderChannels(); renderDMs(); setHeader(); setComposerEnabled();
+      box.innerHTML = ""; groupCtx.name = null; typers = {}; renderTyping();
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "join", channel: ch }));
+      input.focus();
+    }
+    function openDM(user) {
+      view = { kind: "dm", user: user };
+      delete unread[user.toLowerCase()];
+      sidebar.classList.remove("open");
+      renderChannels(); renderDMs(); setHeader(); setComposerEnabled();
+      presEl.classList.remove("on");
+      box.innerHTML = ""; groupCtx.name = null; typers = {}; renderTyping();
+      if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: "dmopen", user: user })); ws.send(JSON.stringify({ type: "profile", user: user })); }
+      input.focus();
+    }
+    $("new-dm").onclick = function () {
+      var u = prompt("Start a DM with which user?");
+      if (u && u.trim()) openDM(u.trim());
+    };
+
+    function atBottom() { return box.scrollHeight - box.scrollTop - box.clientHeight < 80; }
+    function scroll() { box.scrollTop = box.scrollHeight; }
+
+    function renderOne(name, role, text, ts, opts) {
+      opts = opts || {};
+      var stick = atBottom();
+      var cont = groupCtx.name !== null && groupCtx.name === name && (ts - groupCtx.ts) < 300000 && !opts.reply;
+      var el;
+      if (cont) {
+        el = document.createElement("div"); el.className = "cont";
+        var ct = document.createElement("span"); ct.className = "ctime"; ct.textContent = fmtTime(ts); el.appendChild(ct);
+        var tx = document.createElement("div"); tx.className = "ltext"; tx.textContent = text; el.appendChild(tx);
+      } else {
+        el = document.createElement("div"); el.className = "group";
+        var av = makeAvatar(name, 40); av.onclick = function (e) { showProfile(name, e); }; el.appendChild(av);
+        var gb = document.createElement("div"); gb.className = "gbody";
+        if (opts.reply && opts.reply.name) {
+          var rq = document.createElement("div"); rq.className = "reply-q";
+          rq.appendChild(makeAvatar(opts.reply.name, 16));
+          var rqn = document.createElement("span"); rqn.className = "rqname"; rqn.textContent = opts.reply.name; rq.appendChild(rqn);
+          var rqt = document.createElement("span"); rqt.className = "rqtext"; rqt.textContent = opts.reply.text; rq.appendChild(rqt);
+          gb.appendChild(rq);
+        }
+        var hd = document.createElement("div"); hd.className = "ghead";
+        var nm = document.createElement("span"); nm.className = "gname"; nm.textContent = name; nm.onclick = function (e) { showProfile(name, e); }; hd.appendChild(nm);
+        var bg = badgeFor(role); if (bg) hd.appendChild(bg);
+        var tm = document.createElement("span"); tm.className = "gtime"; tm.textContent = fmtTime(ts); tm.title = fmtFull(ts); hd.appendChild(tm);
+        gb.appendChild(hd);
+        var tx2 = document.createElement("div"); tx2.className = "ltext"; tx2.textContent = text; gb.appendChild(tx2);
+        el.appendChild(gb);
+      }
+      if (opts.ping) el.classList.add("ping");
+      if (opts.canReply) {
+        var rb = document.createElement("button"); rb.className = "reply-btn"; rb.title = "reply"; rb.textContent = "↩ Reply";
+        rb.onclick = function () { replyingTo = { name: name, text: text }; showReplyBar(); input.focus(); };
+        el.appendChild(rb);
+      }
+      box.appendChild(el);
+      groupCtx.name = name; groupCtx.ts = ts;
+      if (opts.ping && name !== myName && document.hidden) flashPing();
+      if (stick) scroll();
+    }
+    function renderMessages(list, isDm) {
+      box.innerHTML = ""; groupCtx.name = null;
+      (list || []).forEach(function (m) {
+        if (isDm) renderOne(m.from, null, m.text, m.ts, { canReply: false });
+        else renderOne(m.name, m.role, m.text, m.ts, { reply: m.reply, ping: m.ping, canReply: true });
+      });
+      scroll();
+    }
+    function addSystem(text) { var el = document.createElement("div"); el.className = "sys"; el.textContent = text; box.appendChild(el); groupCtx.name = null; scroll(); }
+
+    function showReplyBar() {
+      if (!replyingTo) return;
+      var bar = $("reply-bar"); bar.innerHTML = "";
+      var t = document.createElement("span"); t.textContent = "Replying to " + replyingTo.name;
+      var x = document.createElement("span"); x.className = "rx"; x.textContent = "×"; x.title = "cancel"; x.onclick = hideReplyBar;
+      bar.appendChild(t); bar.appendChild(x); bar.classList.remove("hidden");
+    }
+    function hideReplyBar() { replyingTo = null; var bar = $("reply-bar"); if (bar) bar.classList.add("hidden"); }
+
+    function renderTyping() {
+      var el = $("typing"); if (!el) return;
+      var now = Date.now();
+      Object.keys(typers).forEach(function (n) { if (now - typers[n] >= 3500) delete typers[n]; });
+      var names = Object.keys(typers);
+      el.innerHTML = "";
+      if (!names.length) { el.classList.add("empty"); }
+      else {
+        el.classList.remove("empty");
+        var dots = document.createElement("span"); dots.className = "tdots"; dots.appendChild(document.createElement("i")); dots.appendChild(document.createElement("i")); dots.appendChild(document.createElement("i")); el.appendChild(dots);
+        var txt = document.createElement("span");
+        var b1 = document.createElement("b"); b1.textContent = names[0];
+        if (names.length === 1) { txt.appendChild(b1); txt.appendChild(document.createTextNode(" is typing…")); }
+        else if (names.length === 2) { var b2 = document.createElement("b"); b2.textContent = names[1]; txt.appendChild(b1); txt.appendChild(document.createTextNode(" and ")); txt.appendChild(b2); txt.appendChild(document.createTextNode(" are typing…")); }
+        else { txt.appendChild(document.createTextNode("several people are typing…")); }
+        el.appendChild(txt);
+      }
+      if (typingTO) clearTimeout(typingTO);
+      if (names.length) typingTO = setTimeout(renderTyping, 1500);
+    }
+    var ORIG_TITLE = document.title, pingTO = null;
+    function flashPing() {
+      document.title = "📨 new message";
+      var restore = function () { document.title = ORIG_TITLE; window.removeEventListener("focus", restore); };
+      window.addEventListener("focus", restore);
+      if (pingTO) clearTimeout(pingTO);
+      pingTO = setTimeout(restore, 6000);
+    }
+
+    var pendingProfile = null, popAt = { x: 0, y: 0 };
+    function showProfile(name, ev) {
+      if (ev) { popAt.x = ev.clientX; popAt.y = ev.clientY; ev.stopPropagation(); }
+      pendingProfile = name;
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "profile", user: name }));
+    }
+    function closePop() { var p = $("pop"); if (p) p.remove(); var s = $("scrim"); if (s) s.remove(); pendingProfile = null; }
+    function renderProfile(p) {
+      if (!pendingProfile || p.user.toLowerCase() !== pendingProfile.toLowerCase()) return;
+      closePopOnly();
+      var scrim = document.createElement("div"); scrim.className = "scrim"; scrim.id = "scrim"; scrim.onclick = closePop; document.body.appendChild(scrim);
+      var pop = document.createElement("div"); pop.className = "pop"; pop.id = "pop";
+      var col = "hsl(" + hue(p.user) + ",52%,46%)";
+      var banner = document.createElement("div"); banner.className = "banner";
+      if (p.banner && p.banner.charAt(0) === "#") banner.style.background = p.banner;
+      else if (p.banner) { banner.style.backgroundColor = "#000"; banner.style.backgroundImage = 'url("' + p.banner + '")'; banner.style.backgroundSize = "cover"; banner.style.backgroundPosition = "center"; }
+      else banner.style.background = col;
+      pop.appendChild(banner);
+      var av = makeAvatar(p.user, 76); av.classList.add("pava"); pop.appendChild(av);
+      var body = document.createElement("div"); body.className = "pbody";
+      var nm = document.createElement("div"); nm.className = "pname"; nm.textContent = p.user;
+      var bg = badgeFor(p.role); if (bg) { bg.style.marginLeft = "8px"; nm.appendChild(bg); }
+      body.appendChild(nm);
+      var r1 = document.createElement("div"); r1.className = "prow"; r1.textContent = (p.online ? "🟢 Online" : "⚫ Offline"); body.appendChild(r1);
+      var r2 = document.createElement("div"); r2.className = "prow"; r2.textContent = p.messages + " messages sent"; body.appendChild(r2);
+      if (p.since) { var r3 = document.createElement("div"); r3.className = "prow"; r3.textContent = "Seen since " + fmtFull(p.since); body.appendChild(r3); }
+      if (p.bio) { var rb = document.createElement("div"); rb.className = "pbio"; rb.textContent = p.bio; body.appendChild(rb); }
+      if (p.user.toLowerCase() !== myName.toLowerCase()) {
+        var btn = document.createElement("button"); btn.className = "btn pbtn"; btn.textContent = "Message";
+        btn.onclick = function () { closePop(); openDM(p.user); };
+        body.appendChild(btn);
+      } else {
+        var eb = document.createElement("button"); eb.className = "btn ghost pbtn"; eb.textContent = "Edit Profile";
+        eb.onclick = function () { closePop(); openEditProfile(); };
+        body.appendChild(eb);
+      }
+      pop.appendChild(body); document.body.appendChild(pop);
+      var w = 280, h = pop.offsetHeight || 230;
+      var x = Math.min(popAt.x, window.innerWidth - w - 10), y = Math.min(popAt.y, window.innerHeight - h - 10);
+      pop.style.left = Math.max(10, x) + "px"; pop.style.top = Math.max(10, y) + "px";
+    }
+    function closePopOnly() { var p = $("pop"); if (p) p.remove(); }
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closePop(); closeEdit(); } });
+
+    function downscaleTo(file, W, H, cb) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var c = document.createElement("canvas"); c.width = W; c.height = H;
+        var ctx = c.getContext("2d");
+        var scale = Math.max(W / img.width, H / img.height);
+        var dw = img.width * scale, dh = img.height * scale;
+        ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        URL.revokeObjectURL(url);
+        try { cb(c.toDataURL("image/jpeg", 0.82)); } catch (e) { cb(""); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); cb(""); };
+      img.src = url;
+    }
+    function closeEdit() { var m = $("editmodal"); if (m) m.remove(); var s = $("escrim"); if (s) s.remove(); }
+    function openEditProfile() {
+      closePop(); closeEdit();
+      var tempPfp = myPfp, tempBanner = myBanner;
+      var scrim = document.createElement("div"); scrim.className = "scrim"; scrim.id = "escrim"; scrim.onclick = closeEdit; document.body.appendChild(scrim);
+      var m = document.createElement("div"); m.className = "modal"; m.id = "editmodal";
+      var h = document.createElement("div"); h.className = "mh"; h.textContent = "Edit Profile"; m.appendChild(h);
+
+      var card = document.createElement("div"); card.className = "mcard";
+      var mb = document.createElement("div"); mb.className = "mbanner"; card.appendChild(mb);
+      var mav = document.createElement("span"); mav.className = "avatar mava"; card.appendChild(mav);
+      m.appendChild(card);
+      function paintCard() {
+        if (tempBanner && tempBanner.charAt(0) === "#") { mb.style.backgroundImage = ""; mb.style.background = tempBanner; }
+        else if (tempBanner) { mb.style.backgroundColor = "#000"; mb.style.backgroundImage = 'url("' + tempBanner + '")'; mb.style.backgroundSize = "cover"; mb.style.backgroundPosition = "center"; }
+        else { mb.style.backgroundImage = ""; mb.style.background = "hsl(" + hue(myName) + ",52%,46%)"; }
+        mav.style.width = mav.style.height = "72px";
+        if (tempPfp) { mav.textContent = ""; mav.style.backgroundColor = "#000"; mav.style.backgroundImage = 'url("' + tempPfp + '")'; mav.style.backgroundSize = "cover"; mav.style.backgroundPosition = "center"; }
+        else { mav.style.backgroundImage = ""; mav.style.background = "hsl(" + hue(myName) + ",52%,46%)"; mav.style.fontSize = "30px"; mav.textContent = (myName[0] || "?"); }
+      }
+      paintCard();
+
+      var l1 = document.createElement("label"); l1.className = "mlabel"; l1.textContent = "Profile picture"; m.appendChild(l1);
+      var r1 = document.createElement("div"); r1.className = "mrow";
+      var up1 = document.createElement("label"); up1.className = "btn ghost"; up1.textContent = "Upload";
+      var fi1 = document.createElement("input"); fi1.type = "file"; fi1.accept = "image/*"; fi1.style.display = "none";
+      fi1.onchange = function () { if (fi1.files && fi1.files[0]) downscaleTo(fi1.files[0], 96, 96, function (d) { if (d && d.length <= 30000) { tempPfp = d; paintCard(); } else if (d) alert("That image is too large after processing — try another."); else alert("Couldn't read that image."); }); };
+      up1.appendChild(fi1);
+      var rm1 = document.createElement("button"); rm1.className = "btn ghost"; rm1.textContent = "Remove"; rm1.onclick = function () { tempPfp = ""; paintCard(); };
+      r1.appendChild(up1); r1.appendChild(rm1); m.appendChild(r1);
+
+      var l2 = document.createElement("label"); l2.className = "mlabel"; l2.textContent = "Profile banner"; m.appendChild(l2);
+      var r2 = document.createElement("div"); r2.className = "mrow";
+      var cp = document.createElement("input"); cp.type = "color"; cp.className = "mcolor"; cp.value = (tempBanner && tempBanner.charAt(0) === "#") ? tempBanner : "#5865f2"; cp.title = "Banner color";
+      cp.oninput = function () { tempBanner = cp.value; paintCard(); };
+      var up2 = document.createElement("label"); up2.className = "btn ghost"; up2.textContent = "Upload";
+      var fi2 = document.createElement("input"); fi2.type = "file"; fi2.accept = "image/*"; fi2.style.display = "none";
+      fi2.onchange = function () { if (fi2.files && fi2.files[0]) downscaleTo(fi2.files[0], 300, 120, function (d) { if (d && d.length <= 60000) { tempBanner = d; paintCard(); } else if (d) alert("That banner is too large after processing — try another."); else alert("Couldn't read that image."); }); };
+      up2.appendChild(fi2);
+      var rm2 = document.createElement("button"); rm2.className = "btn ghost"; rm2.textContent = "Remove"; rm2.onclick = function () { tempBanner = ""; paintCard(); };
+      r2.appendChild(cp); r2.appendChild(up2); r2.appendChild(rm2); m.appendChild(r2);
+
+      var bl = document.createElement("label"); bl.className = "mlabel"; bl.textContent = "About me"; m.appendChild(bl);
+      var ta = document.createElement("textarea"); ta.className = "fld mta"; ta.maxLength = 200; ta.value = myBio; ta.placeholder = "Tell people about yourself"; m.appendChild(ta);
+
+      var act = document.createElement("div"); act.className = "mact";
+      var cancel = document.createElement("button"); cancel.className = "btn ghost"; cancel.textContent = "Cancel"; cancel.onclick = closeEdit;
+      var saveb = document.createElement("button"); saveb.className = "btn"; saveb.textContent = "Save";
+      saveb.onclick = function () { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "setprofile", bio: ta.value, pfp: tempPfp, banner: tempBanner })); closeEdit(); };
+      act.appendChild(cancel); act.appendChild(saveb); m.appendChild(act);
+      document.body.appendChild(m); ta.focus();
+    }
+
+    var ws = null, delay = 1000, reconnectTimer = null;
+    function wsUrl() { var proto = location.protocol === "https:" ? "wss://" : "ws://"; return proto + location.host + "/chat?token=" + encodeURIComponent(token); }
+    function scheduleReconnect() {
+      if (!token || reconnectTimer) return;
+      reconnectTimer = setTimeout(function () { reconnectTimer = null; connect(); }, delay);
+      delay = Math.min(delay * 2, 15000);
+    }
+    async function handleDisconnect(connectionToken, event) {
+      if (token !== connectionToken) return;
+      if (event.code === 4003) { clearAuth(); showAuth(); authErr.textContent = "You have been banned from this room."; return; }
+      try {
+        var res = await fetch("/chat/session", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify({ token: connectionToken }) });
+        if (token !== connectionToken) return;
+        if (res.status === 401) { clearAuth(); showAuth(); authErr.textContent = "Session expired, please log in again."; return; }
+      } catch (_) {}
+      if (token === connectionToken) scheduleReconnect();
+    }
+
+    function updateWhoBar() {
+      meAvaEl.innerHTML = ""; meAvaEl.appendChild(makeAvatar(myName, 32));
+      whoEl.innerHTML = ""; whoEl.appendChild(document.createTextNode(myName));
+      var bg = badgeFor(myRole); if (bg) { bg.style.marginLeft = "6px"; whoEl.appendChild(bg); }
+      hintEl.textContent = isStaff(myRole) ? "/help for mod commands" : "";
+    }
+
+    function connect() {
+      if (!token) { showAuth(); return; }
+      var connectionToken = token;
+      var socket = new WebSocket(wsUrl()); ws = socket;
+      socket.onopen = function () { if (ws !== socket) return; presEl.classList.add("on"); delay = 1000; };
+      socket.onmessage = function (e) {
+        if (ws !== socket) return;
+        var data; try { data = JSON.parse(e.data); } catch (_) { return; }
+        if (data.type === "welcome") {
+          myRole = data.role || "member"; channels = data.channels || []; dmList = data.dms || []; unread = {};
+          renderChannels(); renderDMs(); updateWhoBar(); maybeFetch(myName);
+          openChannel(data.channel || "general");
+        } else if (data.type === "role") {
+          myRole = data.role || "member"; updateWhoBar(); setComposerEnabled();
+        } else if (data.type === "history") {
+          if (view.kind !== "channel" || data.channel !== view.id) return;
+          typers = {}; renderTyping(); renderMessages(data.messages, false);
+        } else if (data.type === "dmhistory") {
+          if (view.kind !== "dm" || data.user.toLowerCase() !== view.user.toLowerCase()) return;
+          typers = {}; renderTyping(); renderMessages(data.messages, true);
+        } else if (data.type === "msg") {
+          if (view.kind !== "channel" || data.channel !== view.id) return;
+          if (typers[data.name]) { delete typers[data.name]; renderTyping(); }
+          renderOne(data.name, data.role, data.text, data.ts, { reply: data.reply, ping: data.ping, canReply: true });
+        } else if (data.type === "dm") {
+          var other = data.from.toLowerCase() === myName.toLowerCase() ? data.to : data.from;
+          upsertDM(other, data.text, data.ts);
+          if (view.kind === "dm" && other.toLowerCase() === view.user.toLowerCase()) {
+            if (typers[data.from]) { delete typers[data.from]; renderTyping(); }
+            renderOne(data.from, null, data.text, data.ts, { canReply: false, ping: data.from.toLowerCase() !== myName.toLowerCase() });
+          } else if (data.from.toLowerCase() !== myName.toLowerCase()) {
+            unread[other.toLowerCase()] = true; renderDMs();
+            if (document.hidden) flashPing();
+          }
+        } else if (data.type === "typing") {
+          if (data.dm) { if (view.kind === "dm" && data.name.toLowerCase() === view.user.toLowerCase()) { typers[data.name] = Date.now(); renderTyping(); } }
+          else if (data.name && data.name !== myName && view.kind === "channel" && (!data.channel || data.channel === view.id)) { typers[data.name] = Date.now(); renderTyping(); }
+        } else if (data.type === "profile") {
+          var lcp = data.user.toLowerCase();
+          profKnown[lcp] = 1; pfpCache[lcp] = data.pfp || ""; bioCache[lcp] = data.bio || "";
+          if (lcp === myName.toLowerCase()) { myBio = data.bio || ""; myPfp = data.pfp || ""; myBanner = data.banner || ""; }
+          refreshAvatars(data.user);
+          if (view.kind === "dm" && lcp === view.user.toLowerCase()) presEl.classList.toggle("on", !!data.online);
+          renderProfile(data);
+        } else if (data.type === "profileupdate") {
+          var lcu = data.user.toLowerCase();
+          pfpCache[lcu] = data.pfp || ""; bioCache[lcu] = data.bio || ""; profKnown[lcu] = 1;
+          if (lcu === myName.toLowerCase()) { myBio = data.bio || ""; myPfp = data.pfp || ""; myBanner = data.banner || ""; updateWhoBar(); }
+          refreshAvatars(data.user);
+        } else if (data.type === "system") {
+          addSystem(data.text);
+        }
+      };
+      socket.onclose = function (e) { if (ws !== socket) return; ws = null; presEl.classList.remove("on"); handleDisconnect(connectionToken, e); };
+      socket.onerror = function () { try { socket.close(); } catch (_) {} };
+    }
+
+    function send() {
+      var text = input.value.trim();
+      if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+      if (view.kind === "dm") {
+        ws.send(JSON.stringify({ type: "dm", to: view.user, text: text }));
+      } else {
+        var payload = { text: text };
+        if (replyingTo) payload.reply = { name: replyingTo.name, text: replyingTo.text.slice(0, 120) };
+        ws.send(JSON.stringify(payload));
+        hideReplyBar();
+      }
+      input.value = ""; input.focus();
+    }
+    sendBtn.onclick = send;
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); send(); } });
+    var lastTyping = 0;
+    input.addEventListener("input", function () {
+      var v = input.value;
+      if (!v || v[0] === "/" || !ws || ws.readyState !== WebSocket.OPEN) return;
+      var now = Date.now();
+      if (now - lastTyping > 1500) { lastTyping = now; ws.send(JSON.stringify(view.kind === "dm" ? { type: "typing", to: view.user } : { type: "typing" })); }
+    });
+
+    if (token && myName) { showChat(); connect(); } else { showAuth(); }
+  })();
+  </script>
+</body>
+</html>

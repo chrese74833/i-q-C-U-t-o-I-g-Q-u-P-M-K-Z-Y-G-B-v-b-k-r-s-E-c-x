@@ -1,0 +1,15 @@
+{
+  "name": "wisp-server",
+  "version": "1.0.0",
+  "description": "Node.js Wisp server (epoxy-server)",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "detect-port": "^2.1.0",
+    "epoxy-server-node": "file:epoxy-fixed.tgz",
+    "ws": "^8.18.0"
+  }
+}
